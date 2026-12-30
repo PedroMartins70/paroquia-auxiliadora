@@ -1,0 +1,28 @@
+# Cópia semanal dos dados do site (sem a lista de administradores).
+# Fica guardada na aba Actions > (execução) > Artifacts, por 90 dias.
+name: Cópia semanal
+
+on:
+  schedule:
+    - cron: "40 4 * * 0"   # domingo, 01h40 em Brasília
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gerar cópia
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python3 scripts/backup.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: copia-dados-paroquia
+          path: backup/
+          retention-days: 90
