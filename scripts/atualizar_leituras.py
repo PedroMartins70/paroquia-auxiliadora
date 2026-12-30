@@ -111,12 +111,19 @@ def buscar_leituras():
     return parse_leituras(html)
 
 
+def hoje_brasilia():
+    """Data de hoje em Brasília (UTC-3), no formato AAAA-MM-DD."""
+    return (datetime.now(timezone.utc) - timedelta(hours=3)).strftime("%Y-%m-%d")
+
+
 def data_iso(texto):
-    """'25 Nov 2026' -> '2026-11-25' (vazio se não reconhecer)."""
-    m = re.match(r"(\d{1,2})\s+(\w{3})\w*\s+(\d{4})", texto or "")
-    if not m or m.group(2).lower() not in MESES:
-        return ""
-    return f"{int(m.group(3)):04d}-{MESES[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
+    """'25 Nov 2026' (ou '25 Dez. 2026') -> '2026-11-25'. Se não reconhecer, usa a data de hoje em Brasília,
+    porque a página da Canção Nova sempre mostra a liturgia do dia."""
+    m = re.search(r"(\d{1,2})\D+?([A-Za-zçÇ]{3})\w*\D+?(\d{4})", texto or "")
+    if m and m.group(2).lower() in MESES:
+        return f"{int(m.group(3)):04d}-{MESES[m.group(2).lower()]:02d}-{int(m.group(1)):02d}"
+    print(f"Aviso: data da página não reconhecida ({texto!r}); usando a data de hoje.")
+    return hoje_brasilia()
 
 
 def supa(path, metodo="GET", corpo=None, extra=None):
@@ -152,9 +159,6 @@ def main():
         print("Não foi possível obter as leituras agora; o site mostrará o botão para a Canção Nova.")
         return  # não derruba a rotina: o passo de manter ativo já foi cumprido
     dados["data"] = data_iso(dados.get("data", ""))
-    if not dados["data"]:
-        print("Aviso: data da página não reconhecida; leituras não gravadas.")
-        return
     supa("/rest/v1/leituras?on_conflict=id", "POST",
          [{"id": 1, "dados": dados, "atualizado": datetime.now(timezone.utc).isoformat()}],
          {"Prefer": "resolution=merge-duplicates,return=minimal"})
