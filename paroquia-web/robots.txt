@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin.html
+
+# EDITE a linha abaixo com o endereço final do site (veja o LEIA-ME, passo 8):
+Sitemap: https://COLOQUE-AQUI-O-ENDERECO-DO-SITE/sitemap.xml
